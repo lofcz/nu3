@@ -1,0 +1,43 @@
+{
+  "name": "nu3",
+  "version": "0.1.0",
+  "description": "DRY backbone, model router, auth token mover, observer, and generic workload distributor across claude, agy, cx (codex-plus), and codex CLIs.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts",
+    "./config": "./src/config.ts",
+    "./providers": "./src/providers/index.ts",
+    "./auth": "./src/auth/index.ts",
+    "./nodes": "./src/nodes/index.ts",
+    "./distributor": "./src/distributor/index.ts"
+  },
+  "bin": {
+    "nu3": "./bin/nu3"
+  },
+  "scripts": {
+    "dev": "bun src/cli/main.ts",
+    "test": "bun test",
+    "typecheck": "bunx tsrs -p tsconfig.json --noEmit",
+    "install:local": "bun scripts/install-local.ts"
+  },
+  "keywords": [
+    "cli",
+    "ai-agents",
+    "claude",
+    "codex",
+    "codex-plus",
+    "agy",
+    "workload-distributor",
+    "model-router"
+  ],
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "license": "MIT",
+  "engines": {
+    "bun": ">=1.1.0"
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.*
+*.log
+.nu3-backups/
+*.bak
+.DS_Store

@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lofcz/nu3/schemas/nu3.schema.json",
+  "title": "nu3 Configuration Schema",
+  "description": "Declarative configuration for nu3 providers (claude, agy, cx, codex), role-based model routing, and cluster workload distribution nodes.",
+  "type": "object",
+  "required": ["version", "providers", "roles", "nodes"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "usageLogPath": { "type": "string" },
+    "defaultNodeOrder": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "providers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "claude": { "$ref": "#/$defs/providerConfig" },
+        "agy": { "$ref": "#/$defs/providerConfig" },
+        "cx": { "$ref": "#/$defs/providerConfig" },
+        "codex": { "$ref": "#/$defs/providerConfig" }
+      }
+    },
+    "roles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["targets"],
+        "properties": {
+          "description": { "type": "string" },
+          "idleTimeoutMs": { "type": "integer", "minimum": 1000 },
+          "stageTimeoutMs": { "type": "integer", "minimum": 1000 },
+          "targets": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["provider", "model"],
+              "properties": {
+                "provider": { "enum": ["claude", "agy", "cx", "codex"] },
+                "model": { "type": "string" },
+                "effort": { "enum": ["low", "medium", "high", "xhigh", "max"] },
+                "profile": { "type": "string" },
+                "account": { "type": "string" },
+                "node": { "type": "string" },
+                "extraArgs": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "nodes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["id", "enabled", "protocol", "priority", "maxSlots", "capabilities", "providers"],
+        "properties": {
+          "id": { "type": "string" },
+          "description": { "type": "string" },
+          "enabled": { "type": "boolean" },
+          "protocol": { "enum": ["local", "ssh", "ssh+docker"] },
+          "sshHost": { "type": "string" },
+          "sshPort": { "type": "integer" },
+          "container": { "type": "string" },
+          "autoStartContainer": { "type": "boolean" },
+          "extraPath": { "type": "array", "items": { "type": "string" } },
+          "priority": { "type": "number" },
+          "maxSlots": { "type": "integer", "minimum": 1 },
+          "capabilities": { "type": "array", "items": { "type": "string" } },
+          "providers": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [{ "type": "boolean" }, { "type": "string" }]
+            }
+          },
+          "authPaths": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": ["hostPath"],
+              "properties": {
+                "hostPath": { "type": "string" },
+                "extraPaths": { "type": "array", "items": { "type": "string" } },
+                "containerPath": { "type": "string" }
+              }
+            }
+          },
+          "syncRoots": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": ["localRoot", "remoteHostRoot"],
+              "properties": {
+                "localRoot": { "type": "string" },
+                "remoteHostRoot": { "type": "string" },
+                "remoteExecRoot": { "type": "string" },
+                "excludes": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          },
+          "healthChecks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["type", "name"],
+              "properties": {
+                "type": { "enum": ["http", "command", "docker_running"] },
+                "name": { "type": "string" },
+                "url": { "type": "string" },
+                "expectStatus": { "type": "array", "items": { "type": "integer" } },
+                "command": { "type": "string" },
+                "timeoutMs": { "type": "integer" },
+                "required": { "type": "boolean" }
+              }
+            }
+          },
+          "env": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "providerConfig": {
+      "type": "object",
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "bin": { "type": "string" },
+        "defaultModel": { "type": "string" },
+        "defaultEffort": { "enum": ["low", "medium", "high", "xhigh", "max"] },
+        "defaultProfile": { "type": "string" },
+        "defaultAccount": { "type": "string" },
+        "priority": { "type": "number" },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}
