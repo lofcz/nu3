@@ -30,29 +30,39 @@ export function cleanSshStderr(raw: string): string {
     .trim();
 }
 
-export function buildSshArgs(node: NodeConfig, connectTimeoutSec = 10): string[] {
-  const sshDir = join(homedir(), ".ssh");
-  try {
-    mkdirSync(sshDir, { recursive: true });
-  } catch {
-    // Ignore if read-only
-  }
+export function buildSshArgs(
+  node: NodeConfig,
+  connectTimeoutSec = 10,
+  multiplex = true,
+): string[] {
   const args = [
     "-o",
     "BatchMode=yes",
     "-o",
     `ConnectTimeout=${connectTimeoutSec}`,
     "-o",
-    "ControlMaster=auto",
-    "-o",
-    "ControlPersist=180",
-    "-o",
-    `ControlPath=${join(sshDir, "cm-nu3-%r@%h:%p")}`,
-    "-o",
     "ServerAliveInterval=30",
     "-o",
     "ServerAliveCountMax=8",
   ];
+  if (multiplex) {
+    const sshDir = join(homedir(), ".ssh");
+    try {
+      mkdirSync(sshDir, { recursive: true });
+    } catch {
+      // Ignore if read-only
+    }
+    args.push(
+      "-o",
+      "ControlMaster=auto",
+      "-o",
+      "ControlPersist=180",
+      "-o",
+      `ControlPath=${join(sshDir, "cm-nu3-%r@%h:%p")}`,
+    );
+  } else {
+    args.push("-o", "ControlMaster=no");
+  }
   if (node.sshPort) {
     args.push("-p", String(node.sshPort));
   }
@@ -188,7 +198,10 @@ export async function runOnNode(
   }
 
   const sshHost = node.sshHost ?? node.id;
-  const sshArgs = buildSshArgs(node, opts.connectTimeoutSec ?? 10);
+  // Disable ControlMaster multiplexing on long-running commands (>30s) so high-concurrency
+  // worker pools never hit OpenSSH's default MaxSessions=10 limit on a single socket.
+  const useMux = (opts.timeoutMs ?? 0) > 0 && (opts.timeoutMs ?? 0) <= 30_000;
+  const sshArgs = buildSshArgs(node, opts.connectTimeoutSec ?? 10, useMux);
 
   if (node.protocol === "ssh" || opts.hostOnly) {
     const envPrefix = Object.entries(mergedEnv)
